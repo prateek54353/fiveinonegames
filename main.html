@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5-in-1 Mini Games</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior: none; /* Prevents pull-to-refresh on mobile */
+        }
+        
+        /* Hide all game containers by default */
+        .game-container {
+            display: none;
+        }
+        
+        /* Show the active game container */
+        .game-container.active {
+            display: block;
+        }
+
+        /* Active tab styling */
+        .tab-button.active {
+            background-color: #4F46E5; /* indigo-600 */
+            color: white;
+        }
+
+        /* --- Canvas Game Styles --- */
+        canvas {
+            background-color: #111827; /* gray-900 */
+            border-radius: 0.5rem;
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+
+        /* --- Tic-Tac-Toe Styles --- */
+        #tictactoe-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            width: 300px;
+            height: 300px;
+            margin: 2rem auto;
+            border: 2px solid #374151; /* gray-700 */
+            border-radius: 0.5rem;
+        }
+        .tictactoe-cell {
+            width: 100px;
+            height: 100px;
+            border: 2px solid #374151; /* gray-700 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #111827; /* gray-900 */
+            transition: background-color 0.2s;
+            user-select: none;
+        }
+        .tictactoe-cell:hover:not(:empty) {
+            background-color: #f3f4f6; /* gray-100 */
+        }
+        .tictactoe-cell.x {
+            color: #EF4444; /* red-500 */
+        }
+        .tictactoe-cell.o {
+            color: #3B82F6; /* blue-500 */
+        }
+
+        /* --- Whac-A-Mole Styles --- */
+        #whac-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            width: 300px;
+            height: 300px;
+            margin: 2rem auto;
+            gap: 1rem;
+        }
+        .whac-hole {
+            width: 100px;
+            height: 100px;
+            background-color: #A16207; /* yellow-800 */
+            border-radius: 50%;
+            border: 5px solid #451A03; /* yellow-950 */
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+        }
+        .whac-mole {
+            width: 80%;
+            height: 80%;
+            background-color: #78350F; /* amber-900 */
+            border: 2px solid #111827;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            transition: all 0.2s;
+            transform: translateY(100%);
+        }
+        .whac-hole.up .whac-mole {
+            transform: translateY(10%);
+        }
+
+        /* --- Memory Game Styles --- */
+        #memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            width: 100%;
+            max-width: 400px;
+            margin: 2rem auto;
+            perspective: 1000px; /* For 3D flip effect */
+        }
+        .memory-card {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* Make cards square */
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+            user-select: none;
+        }
+        .memory-card.flipped {
+            transform: rotateY(180deg);
+        }
+        .memory-card.matched {
+            opacity: 0.5;
+            cursor: default;
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .card-front {
+            background-color: #6366F1; /* indigo-500 */
+            color: white;
+            transform: rotateY(180deg);
+        }
+        .card-back {
+            background-color: #D1D5DB; /* gray-300 */
+            border: 2px solid #9CA3AF; /* gray-400 */
+        }
+        
+        /* Simple Modal for alerts */
+        #message-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        #message-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-lg shadow-lg p-4 md:p-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-indigo-600 mb-6">
+            5-in-1 Mini Games
+        </h1>
+
+        <!-- Tab Navigation -->
+        <nav class="flex flex-wrap justify-center gap-2 mb-6">
+            <button class="tab-button active py-2 px-4 rounded-md font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 transition" data-target="game-snake">
+                Snake
+            </button>
+            <button class="tab-button py-2 px-4 rounded-md font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 transition" data-target="game-pong">
+                Pong
+            </button>
+            <button class="tab-button py-2 px-4 rounded-md font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 transition" data-target="game-tictactoe">
+                Tic-Tac-Toe
+            </button>
+            <button class="tab-button py-2 px-4 rounded-md font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 transition" data-target="game-whac">
+                Whac-A-Mole
+            </button>
+            <button class="tab-button py-2 px-4 rounded-md font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 transition" data-target="game-memory">
+                Memory Game
+            </button>
+        </nav>
+
+        <!-- Game Containers -->
+
+        <!-- Snake -->
+        <section id="game-snake" class="game-container active">
+            <h2 class="text-2xl font-semibold text-center mb-4">Snake</h2>
+            <div class="text-center mb-4">
+                <span class="text-lg font-medium">Score: <span id="snake-score">0</span></span>
+            </div>
+            <canvas id="snake-canvas" width="400" height="400"></canvas>
+            <div class="text-center mt-4">
+                <button id="start-snake" class="py-2 px-5 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition">
+                    Start Game
+                </button>
+                <p class="text-sm text-gray-500 mt-2">Use Arrow Keys to move.</p>
+            </div>
+        </section>
+
+        <!-- Pong -->
+        <section id="game-pong" class="game-container">
+            <h2 class="text-2xl font-semibold text-center mb-4">Pong</h2>
+            <div class="text-center mb-4">
+                <span class="text-lg font-medium text-blue-500">Player: <span id="pong-score-player">0</span></span>
+                <span class="mx-4">|</span>
+                <span class="text-lg font-medium text-red-500">Computer: <span id="pong-score-cpu">0</span></span>
+            </div>
+            <canvas id="pong-canvas" width="600" height="400"></canvas>
+             <div class="text-center mt-4">
+                <button id="start-pong" class="py-2 px-5 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition">
+                    Start Game
+                </button>
+                <p class="text-sm text-gray-500 mt-2">Use 'W' (Up) and 'S' (Down) to move your paddle.</p>
+            </div>
+        </section>
+
+        <!-- Tic-Tac-Toe -->
+        <section id="game-tictactoe" class="game-container">
+            <h2 class="text-2xl font-semibold text-center mb-4">Tic-Tac-Toe</h2>
+            <div id="tictactoe-status" class="text-center text-xl font-medium mb-4">
+                Player X's Turn
+            </div>
+            <div id="tictactoe-board">
+                <!-- Cells generated by JS -->
+            </div>
+            <div class="text-center mt-4">
+                <button id="reset-tictactoe" class="py-2 px-5 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition">
+                    Reset Game
+                </button>
+            </div>
+        </section>
+
+        <!-- Whac-A-Mole -->
+        <section id="game-whac" class="game-container">
+            <h2 class="text-2xl font-semibold text-center mb-4">Whac-A-Mole</h2>
+            <div class="text-center mb-4 text-lg font-medium">
+                <span>Score: <span id="whac-score">0</span></span>
+                <span class="mx-4">|</span>
+                <span>Time Left: <span id="whac-time">30</span>s</span>
+            </div>
+            <div id="whac-grid">
+                <!-- Holes generated by JS -->
+            </div>
+            <div class="text-center mt-4">
+                <button id="start-whac" class="py-2 px-5 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition">
+                    Start Game (30s)
+                </button>
+            </div>
+        </section>
+
+        <!-- Memory Game -->
+        <section id="game-memory" class="game-container">
+            <h2 class="text-2xl font-semibold text-center mb-4">Memory Game</h2>
+            <div class="text-center mb-4 text-lg font-medium">
+                <span>Moves: <span id="memory-moves">0</span></span>
+            </div>
+            <div id="memory-grid">
+                <!-- Cards generated by JS -->
+            </div>
+            <div class="text-center mt-4">
+                <button id="reset-memory" class="py-2 px-5 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition">
+                    Reset Game
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Simple Modal for Messages -->
+    <div id="message-modal">
+        <div id="message-box">
+            <p id="message-text" class="text-xl font-medium mb-4"></p>
+            <button id="message-ok" class="py-2 px-5 bg-indigo-500 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition">
+                OK
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Custom Alert ---
+        const messageModal = document.getElementById('message-modal');
+        const messageText = document.getElementById('message-text');
+        const messageOk = document.getElementById('message-ok');
+
+        function showMessage(msg) {
+            messageText.textContent = msg;
+            messageModal.style.display = 'flex';
+        }
+
+        messageOk.addEventListener('click', () => {
+            messageModal.style.display = 'none';
+        });
+
+        // --- Tab Navigation ---
+        const tabs = document.querySelectorAll('.tab-button');
+        const gameContainers = document.querySelectorAll('.game-container');
+
+        // Store init functions for each game
+        const gameInitializers = {
+            'game-snake': initSnake,
+            'game-pong': initPong,
+            'game-tictactoe': initTicTacToe,
+            'game-whac': initWhac,
+            'game-memory': initMemory,
+        };
+        
+        // Stop functions for running games
+        const gameStoppers = {
+            'game-snake': stopSnake,
+            'game-pong': stopPong,
+            'game-whac': stopWhac,
+        };
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetId = tab.dataset.target;
+
+                // Stop all running games
+                Object.values(gameStoppers).forEach(stop => stop());
+                
+                // Remove active class from all tabs and containers
+                tabs.forEach(t => t.classList.remove('active'));
+                gameContainers.forEach(c => c.classList.remove('active'));
+
+                // Add active class to the clicked tab and target container
+                tab.classList.add('active');
+                document.getElementById(targetId).classList.add('active');
+                
+                // Initialize the selected game
+                if (gameInitializers[targetId]) {
+                    gameInitializers[targetId]();
+                }
+            });
+        });
+
+        // --- Shared Game Logic ---
+        let globalGameLoopId = null; // Used to stop canvas game loops
+        let globalKeyListeners = {}; // To manage key listeners
+
+        function clearKeyListeners() {
+             // Remove specific listeners
+            if (globalKeyListeners.keydown) {
+                document.removeEventListener('keydown', globalKeyListeners.keydown);
+                globalKeyListeners.keydown = null;
+            }
+            if (globalKeyListeners.keyup) {
+                document.removeEventListener('keyup', globalKeyListeners.keyup);
+                globalKeyListeners.keyup = null;
+            }
+        }
+
+
+        // --- Snake Game ---
+        const snakeCanvas = document.getElementById('snake-canvas');
+        const snakeCtx = snakeCanvas.getContext('2d');
+        const snakeScoreEl = document.getElementById('snake-score');
+        const startSnakeBtn = document.getElementById('start-snake');
+        
+        const snakeGridSize = 20;
+        let snake, food, snakeScore, snakeDirection, snakeGameLoop, snakeGameOver;
+
+        function initSnakeState() {
+            snake = [{ x: 10, y: 10 }];
+            food = {};
+            snakeScore = 0;
+            snakeDirection = 'right';
+            snakeGameOver = false;
+            snakeScoreEl.textContent = '0';
+            placeFood();
+        }
+        
+        function placeFood() {
+            food = {
+                x: Math.floor(Math.random() * (snakeCanvas.width / snakeGridSize)),
+                y: Math.floor(Math.random() * (snakeCanvas.height / snakeGridSize))
+            };
+            // Ensure food doesn't spawn on snake
+            for (let part of snake) {
+                if (part.x === food.x && part.y === food.y) {
+                    placeFood();
+                    break;
+                }
+            }
+        }
+
+        function drawSnake() {
+            snakeCtx.clearRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+            // Draw snake
+            snakeCtx.fillStyle = '#4ADE80'; // green-400
+            snake.forEach(part => {
+                snakeCtx.fillRect(part.x * snakeGridSize, part.y * snakeGridSize, snakeGridSize - 1, snakeGridSize - 1);
+            });
+            // Draw food
+            snakeCtx.fillStyle = '#F87171'; // red-400
+            snakeCtx.fillRect(food.x * snakeGridSize, food.y * snakeGridSize, snakeGridSize - 1, snakeGridSize - 1);
+        }
+
+        function updateSnake() {
+            if (snakeGameOver) return;
+
+            const head = { ...snake[0] };
+            switch (snakeDirection) {
+                case 'up': head.y--; break;
+                case 'down': head.y++; break;
+                case 'left': head.x--; break;
+                case 'right': head.x++; break;
+            }
+
+            // Check for wall collision
+            if (head.x < 0 || head.x >= snakeCanvas.width / snakeGridSize || head.y < 0 || head.y >= snakeCanvas.height / snakeGridSize) {
+                snakeGameOver = true;
+                showMessage(`Game Over! Score: ${snakeScore}`);
+                startSnakeBtn.disabled = false;
+                return;
+            }
+
+            // Check for self collision
+            for (let i = 1; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    snakeGameOver = true;
+                    showMessage(`Game Over! Score: ${snakeScore}`);
+                    startSnakeBtn.disabled = false;
+                    return;
+                }
+            }
+            
+            snake.unshift(head);
+
+            // Check for food collision
+            if (head.x === food.x && head.y === food.y) {
+                snakeScore++;
+                snakeScoreEl.textContent = snakeScore;
+                placeFood();
+            } else {
+                snake.pop();
+            }
+
+            drawSnake();
+        }
+        
+        function snakeKeyHandler(e) {
+            switch (e.key) {
+                case 'ArrowUp':
+                    if (snakeDirection !== 'down') snakeDirection = 'up';
+                    break;
+                case 'ArrowDown':
+                    if (snakeDirection !== 'up') snakeDirection = 'down';
+                    break;
+                case 'ArrowLeft':
+                    if (snakeDirection !== 'right') snakeDirection = 'left';
+                    break;
+                case 'ArrowRight':
+                    if (snakeDirection !== 'left') snakeDirection = 'right';
+                    break;
+            }
+        }
+        
+        function stopSnake() {
+            if (snakeGameLoop) {
+                clearInterval(snakeGameLoop);
+                snakeGameLoop = null;
+            }
+            snakeGameOver = true;
+            clearKeyListeners();
+        }
+
+        function initSnake() {
+            stopSnake();
+            initSnakeState();
+            drawSnake();
+            startSnakeBtn.disabled = false;
+        }
+
+        startSnakeBtn.addEventListener('click', () => {
+            stopSnake();
+            initSnakeState();
+            startSnakeBtn.disabled = true;
+            
+            clearKeyListeners(); // Clear any old listeners
+            globalKeyListeners.keydown = snakeKeyHandler;
+            document.addEventListener('keydown', globalKeyListeners.keydown);
+            
+            snakeGameLoop = setInterval(updateSnake, 120); // Game speed
+        });
+
+
+        // --- Pong Game ---
+        const pongCanvas = document.getElementById('pong-canvas');
+        const pongCtx = pongCanvas.getContext('2d');
+        const pongScorePlayerEl = document.getElementById('pong-score-player');
+        const pongScoreCpuEl = document.getElementById('pong-score-cpu');
+        const startPongBtn = document.getElementById('start-pong');
+
+        let ball, playerPaddle, cpuPaddle, pongScores, pongKeys = {};
+        const paddleHeight = 80, paddleWidth = 10;
+        const ballSize = 10;
+
+        function initPongState() {
+            pongScores = { player: 0, cpu: 0 };
+            pongScorePlayerEl.textContent = '0';
+            pongScoreCpuEl.textContent = '0';
+            resetBall(true); // Reset ball and paddles
+        }
+        
+        function resetBall(resetPaddles) {
+             ball = {
+                x: pongCanvas.width / 2,
+                y: pongCanvas.height / 2,
+                dx: Math.random() > 0.5 ? 5 : -5,
+                dy: Math.random() * 6 - 3, // -3 to 3
+                radius: ballSize / 2
+            };
+            
+            if (resetPaddles) {
+                 playerPaddle = {
+                    x: 10,
+                    y: (pongCanvas.height - paddleHeight) / 2,
+                    width: paddleWidth,
+                    height: paddleHeight,
+                    dy: 0
+                };
+                cpuPaddle = {
+                    x: pongCanvas.width - 10 - paddleWidth,
+                    y: (pongCanvas.height - paddleHeight) / 2,
+                    width: paddleWidth,
+                    height: paddleHeight,
+                    dy: 3.5 // CPU speed
+                };
+            }
+        }
+
+        function drawPong() {
+            // Clear canvas
+            pongCtx.clearRect(0, 0, pongCanvas.width, pongCanvas.height);
+            
+            // Draw center line
+            pongCtx.strokeStyle = '#4B5563'; // gray-600
+            pongCtx.setLineDash([5, 10]);
+            pongCtx.beginPath();
+            pongCtx.moveTo(pongCanvas.width / 2, 0);
+            pongCtx.lineTo(pongCanvas.width / 2, pongCanvas.height);
+            pongCtx.stroke();
+            pongCtx.setLineDash([]);
+
+            // Draw paddles
+            pongCtx.fillStyle = '#60A5FA'; // blue-400
+            pongCtx.fillRect(playerPaddle.x, playerPaddle.y, playerPaddle.width, playerPaddle.height);
+            pongCtx.fillStyle = '#F87171'; // red-400
+            pongCtx.fillRect(cpuPaddle.x, cpuPaddle.y, cpuPaddle.width, cpuPaddle.height);
+            
+            // Draw ball
+            pongCtx.fillStyle = '#F5F5F5'; // gray-100
+            pongCtx.beginPath();
+            pongCtx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            pongCtx.fill();
+        }
+
+        function updatePong() {
+            // Move player paddle
+            if (pongKeys.w && playerPaddle.y > 0) {
+                playerPaddle.y -= 7;
+            }
+            if (pongKeys.s && playerPaddle.y < pongCanvas.height - playerPaddle.height) {
+                playerPaddle.y += 7;
+            }
+
+            // Move ball
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+
+            // Wall collision (top/bottom)
+            if (ball.y + ball.radius > pongCanvas.height || ball.y - ball.radius < 0) {
+                ball.dy *= -1;
+            }
+            
+            // Paddle collision
+            // Player
+            if (ball.x - ball.radius < playerPaddle.x + playerPaddle.width &&
+                ball.y > playerPaddle.y && ball.y < playerPaddle.y + playerPaddle.height) {
+                ball.dx *= -1;
+                // Add spin based on where it hits paddle
+                let hitPos = (ball.y - (playerPaddle.y + playerPaddle.height / 2)) / (playerPaddle.height / 2);
+                ball.dy = hitPos * 5; 
+            }
+            // CPU
+            if (ball.x + ball.radius > cpuPaddle.x &&
+                ball.y > cpuPaddle.y && ball.y < cpuPaddle.y + cpuPaddle.height) {
+                ball.dx *= -1;
+                let hitPos = (ball.y - (cpuPaddle.y + cpuPaddle.height / 2)) / (cpuPaddle.height / 2);
+                ball.dy = hitPos * 5;
+            }
+
+            // Move CPU paddle (simple AI)
+            let cpuCenter = cpuPaddle.y + cpuPaddle.height / 2;
+            if (cpuCenter < ball.y - 15 && cpuPaddle.y < pongCanvas.height - cpuPaddle.height) {
+                cpuPaddle.y += cpuPaddle.dy;
+            } else if (cpuCenter > ball.y + 15 && cpuPaddle.y > 0) {
+                cpuPaddle.y -= cpuPaddle.dy;
+            }
+
+            // Score points
+            if (ball.x + ball.radius < 0) {
+                // CPU scores
+                pongScores.cpu++;
+                pongScoreCpuEl.textContent = pongScores.cpu;
+                resetBall(false);
+            } else if (ball.x - ball.radius > pongCanvas.width) {
+                // Player scores
+                pongScores.player++;
+                pongScorePlayerEl.textContent = pongScores.player;
+                resetBall(false);
+            }
+            
+            drawPong();
+            
+            if (pongScores.player < 5 && pongScores.cpu < 5) {
+                globalGameLoopId = requestAnimationFrame(updatePong);
+            } else {
+                let winner = pongScores.player === 5 ? 'Player' : 'Computer';
+                showMessage(`${winner} wins!`);
+                stopPong();
+                startPongBtn.disabled = false;
+            }
+        }
+        
+        function pongKeyDown(e) {
+            if (e.key === 'w') pongKeys.w = true;
+            if (e.key === 's') pongKeys.s = true;
+        }
+        function pongKeyUp(e) {
+            if (e.key === 'w') pongKeys.w = false;
+            if (e.key === 's') pongKeys.s = false;
+        }
+
+        function stopPong() {
+            if (globalGameLoopId) {
+                cancelAnimationFrame(globalGameLoopId);
+                globalGameLoopId = null;
+            }
+            clearKeyListeners();
+            pongKeys = {};
+        }
+
+        function initPong() {
+            stopPong();
+            initPongState();
+            drawPong();
+            startPongBtn.disabled = false;
+        }
+
+        startPongBtn.addEventListener('click', () => {
+            stopPong();
+            initPongState();
+            startPongBtn.disabled = true;
+
+            clearKeyListeners();
+            globalKeyListeners.keydown = pongKeyDown;
+            globalKeyListeners.keyup = pongKeyUp;
+            document.addEventListener('keydown', globalKeyListeners.keydown);
+            document.addEventListener('keyup', globalKeyListeners.keyup);
+            
+            globalGameLoopId = requestAnimationFrame(updatePong);
+        });
+        
+        // --- Tic-Tac-Toe Game ---
+        const tttBoard = document.getElementById('tictactoe-board');
+        const tttStatus = document.getElementById('tictactoe-status');
+        const tttResetBtn = document.getElementById('reset-tictactoe');
+
+        let tttState, tttCurrentPlayer, tttGameActive;
+        const tttWinPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]  // Diagonals
+        ];
+
+        function initTicTacToe() {
+            tttState = Array(9).fill('');
+            tttCurrentPlayer = 'X';
+            tttGameActive = true;
+            tttStatus.textContent = `Player X's Turn`;
+            
+            tttBoard.innerHTML = ''; // Clear previous cells
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('tictactoe-cell');
+                cell.dataset.index = i;
+                cell.addEventListener('click', handleTttCellClick);
+                tttBoard.appendChild(cell);
+            }
+        }
+
+        function handleTttCellClick(e) {
+            const index = e.target.dataset.index;
+            if (tttState[index] !== '' || !tttGameActive) {
+                return;
+            }
+
+            // Make move
+            tttState[index] = tttCurrentPlayer;
+            e.target.textContent = tttCurrentPlayer;
+            e.target.classList.add(tttCurrentPlayer.toLowerCase());
+
+            // Check for win
+            if (checkTttWin()) {
+                tttStatus.textContent = `Player ${tttCurrentPlayer} Wins!`;
+                tttGameActive = false;
+                return;
+            }
+
+            // Check for draw
+            if (!tttState.includes('')) {
+                tttStatus.textContent = `It's a Draw!`;
+                tttGameActive = false;
+                return;
+            }
+
+            // Switch player
+            tttCurrentPlayer = tttCurrentPlayer === 'X' ? 'O' : 'X';
+            tttStatus.textContent = `Player ${tttCurrentPlayer}'s Turn`;
+        }
+
+        function checkTttWin() {
+            for (const pattern of tttWinPatterns) {
+                const [a, b, c] = pattern;
+                if (tttState[a] && tttState[a] === tttState[b] && tttState[a] === tttState[c]) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        tttResetBtn.addEventListener('click', initTicTacToe);
+
+        // --- Whac-A-Mole Game ---
+        const whacGrid = document.getElementById('whac-grid');
+        const whacScoreEl = document.getElementById('whac-score');
+        const whacTimeEl = document.getElementById('whac-time');
+        const startWhacBtn = document.getElementById('start-whac');
+        
+        let whacScore, whacTime, whacGameActive, whacMoleTimer, whacGameTimer;
+
+        function initWhac() {
+            whacScore = 0;
+            whacTime = 30;
+            whacGameActive = false;
+            whacScoreEl.textContent = '0';
+            whacTimeEl.textContent = '30';
+            startWhacBtn.disabled = false;
+            
+            whacGrid.innerHTML = ''; // Clear old holes
+            for (let i = 0; i < 9; i++) {
+                const hole = document.createElement('div');
+                hole.classList.add('whac-hole');
+                const mole = document.createElement('div');
+                mole.classList.add('whac-mole');
+                hole.appendChild(mole);
+                hole.addEventListener('mousedown', () => whacMole(hole)); // mousedown is faster than click
+                whacGrid.appendChild(hole);
+            }
+        }
+        
+        function stopWhac() {
+             whacGameActive = false;
+             if (whacMoleTimer) clearInterval(whacMoleTimer);
+             if (whacGameTimer) clearInterval(whacGameTimer);
+             whacMoleTimer = null;
+             whacGameTimer = null;
+             startWhacBtn.disabled = false;
+             // Clear any remaining moles
+             document.querySelectorAll('.whac-hole').forEach(h => h.classList.remove('up'));
+        }
+
+        startWhacBtn.addEventListener('click', () => {
+            stopWhac();
+            initWhac(); // Reset board
+            whacGameActive = true;
+            startWhacBtn.disabled = true;
+
+            // Start mole popping
+            whacMoleTimer = setInterval(popMole, 800); // Mole speed
+            
+            // Start game timer
+            whacGameTimer = setInterval(() => {
+                whacTime--;
+                whacTimeEl.textContent = whacTime;
+                if (whacTime <= 0) {
+                    stopWhac();
+                    whacTimeEl.textContent = '0';
+                    showMessage(`Time's up! Your score: ${whacScore}`);
+                }
+            }, 1000);
+        });
+
+        function popMole() {
+            if (!whacGameActive) return;
+            const holes = document.querySelectorAll('.whac-hole');
+            // Remove 'up' from all
+            holes.forEach(hole => hole.classList.remove('up'));
+            // Add 'up' to a random one
+            const randomIndex = Math.floor(Math.random() * holes.length);
+            holes[randomIndex].classList.add('up');
+        }
+
+        function whacMole(hole) {
+            if (!whacGameActive || !hole.classList.contains('up')) {
+                return;
+            }
+            whacScore++;
+            whacScoreEl.textContent = whacScore;
+            hole.classList.remove('up'); // Remove mole immediately
+        }
+
+        // --- Memory Game ---
+        const memoryGrid = document.getElementById('memory-grid');
+        const memoryMovesEl = document.getElementById('memory-moves');
+        const memoryResetBtn = document.getElementById('reset-memory');
+
+        // Emojis for cards
+        const cardValues = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼'];
+        let memoryCards = [...cardValues, ...cardValues]; // Duplicate for pairs
+        let flippedCards = [], matchedPairs, memoryMoves, memoryGameActive;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        function initMemory() {
+            memoryGrid.innerHTML = '';
+            flippedCards = [];
+            matchedPairs = 0;
+            memoryMoves = 0;
+            memoryGameActive = true;
+            memoryMovesEl.textContent = '0';
+
+            shuffle(memoryCards);
+            
+            memoryCards.forEach(value => {
+                const card = document.createElement('div');
+                card.classList.add('memory-card');
+                card.dataset.value = value;
+                
+                card.innerHTML = `
+                    <div class="card-face card-front">${value}</div>
+                    <div class="card-face card-back">?</div>
+                `;
+                
+                card.addEventListener('click', () => handleMemoryClick(card));
+                memoryGrid.appendChild(card);
+            });
+        }
+        
+        function handleMemoryClick(card) {
+            if (!memoryGameActive || card.classList.contains('flipped') || card.classList.contains('matched') || flippedCards.length === 2) {
+                return;
+            }
+            
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                memoryMoves++;
+                memoryMovesEl.textContent = memoryMoves;
+                memoryGameActive = false; // Prevent more clicks
+                setTimeout(checkMemoryMatch, 1000);
+            }
+        }
+        
+        function checkMemoryMatch() {
+            const [card1, card2] = flippedCards;
+            
+            if (card1.dataset.value === card2.dataset.value) {
+                // It's a match
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                
+                if (matchedPairs === cardValues.length) {
+                    showMessage(`You won in ${memoryMoves} moves!`);
+                }
+            } else {
+                // Not a match
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+            }
+            
+            flippedCards = [];
+            memoryGameActive = true;
+        }
+        
+        memoryResetBtn.addEventListener('click', initMemory);
+
+
+        // --- Initial Load ---
+        // Initialize the first game (Snake) on page load
+        document.addEventListener('DOMContentLoaded', () => {
+             // Stop any potentially running games from a previous state (e.g., browser back button)
+            Object.values(gameStoppers).forEach(stop => stop());
+            
+            // Init the default active game
+            initSnake();
+        });
+
+    </script>
+</body>
+</html>
